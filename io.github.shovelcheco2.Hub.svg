@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f6f5e"/>
+      <stop offset="1" stop-color="#1d4a3f"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#fundo)"/>
+  <rect x="8.5" y="8.5" width="111" height="111" rx="25.5" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+  <rect x="28" y="34" width="16" height="56" rx="4" fill="#f7f3ec"/>
+  <rect x="48" y="42" width="16" height="48" rx="4" fill="#f59f0a"/>
+  <rect x="68" y="34" width="16" height="56" rx="4" fill="#f7f3ec"/>
+  <rect x="86" y="44" width="16" height="48" rx="4" fill="#f7f3ec" transform="rotate(-14 94 92)"/>
+  <rect x="24" y="92" width="80" height="6" rx="3" fill="#0f2c25"/>
+</svg>

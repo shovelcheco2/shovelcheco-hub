@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Shovelcheco Hub
+Comment=Instala, atualiza e remove os apps de shovelcheco2
+Exec=shovelcheco-hub
+Icon=io.github.shovelcheco2.Hub
+Terminal=false
+Categories=System;PackageManager;GTK;
+Keywords=instalar;atualizar;apps;
+StartupNotify=true

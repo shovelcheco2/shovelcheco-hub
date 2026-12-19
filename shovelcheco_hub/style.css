@@ -1,0 +1,98 @@
+.app-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+}
+
+.app-card .badge {
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 10px;
+  margin: 0 -5px -5px 0;
+  -gtk-icon-size: 12px;
+}
+
+button.small-pill {
+  padding: 4px 16px;
+  min-height: 0;
+}
+
+.status-card {
+  padding: 18px 20px;
+  border-radius: 18px;
+}
+
+.status-circle {
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 26px;
+}
+
+.status-circle > * {
+  margin: 12px;
+}
+
+.status-circle.success {
+  background-color: color-mix(in srgb, var(--success-bg-color) 18%, transparent);
+  color: var(--success-color);
+}
+
+.status-circle.accent {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 18%, transparent);
+  color: var(--accent-color);
+}
+
+.status-circle.warning {
+  background-color: color-mix(in srgb, var(--warning-bg-color) 22%, transparent);
+  color: var(--warning-color);
+}
+
+.status-circle.neutral {
+  background-color: alpha(currentColor, 0.08);
+}
+
+.badge {
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 12px;
+  margin: 0 -4px -4px 0;
+  color: white;
+  box-shadow: 0 0 0 3px var(--window-bg-color);
+}
+
+.badge.installed {
+  background-color: var(--success-bg-color);
+}
+
+.badge.update {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
+.badge.platform {
+  background-color: color-mix(in srgb, var(--window-fg-color) 70%, var(--window-bg-color));
+  color: var(--window-bg-color);
+}
+
+.tile-status.installed {
+  color: var(--success-color);
+}
+
+.tile-status.update {
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+.screenshot {
+  border-radius: 14px;
+  background-color: alpha(currentColor, 0.05);
+  box-shadow: 0 1px 3px alpha(black, 0.12), 0 6px 20px alpha(black, 0.1);
+}
+
+.app-actions button.pill {
+  padding-left: 28px;
+  padding-right: 28px;
+}
+
+.feature-check {
+  color: var(--success-color);
+}
