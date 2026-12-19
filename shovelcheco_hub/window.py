@@ -6,21 +6,22 @@ from gi.repository import Adw, Gio, GLib, Gtk, Soup
 from shovelcheco_hub import NAME, VERSION, core
 from shovelcheco_hub.catalog import APPS, OWNER, App, Kind
 from shovelcheco_hub.core import Cancelled, InstallError, Status
-from shovelcheco_hub.pages import VERBS, AppCard, DetailPage, PhoneDialog, StatusCard, View
+from shovelcheco_hub.pages import VERBS, AppCard, DetailPage, PhoneDialog, StatusBar, View
 
 log = logging.getLogger(__name__)
 
 SECTIONS = (
-    ("No computador", "Apps para o GNOME", (Kind.LOCAL, Kind.PACKAGE)),
-    ("Extensões do GNOME", "Mudam o comportamento da área de trabalho", (Kind.EXTENSION,)),
-    ("No celular e no navegador", "Instale pelo código QR ou abra no navegador", (Kind.PHONE, Kind.WEB)),
+    ("todos", "Todos", "view-grid-symbolic", (Kind.LOCAL, Kind.PACKAGE, Kind.EXTENSION, Kind.PHONE, Kind.WEB)),
+    ("computador", "Computador", "computer-symbolic", (Kind.LOCAL, Kind.PACKAGE)),
+    ("extensoes", "Extensões", "application-x-addon-symbolic", (Kind.EXTENSION,)),
+    ("celular", "Celular e web", "phone-symbolic", (Kind.PHONE, Kind.WEB)),
 )
 
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, application: Adw.Application) -> None:
         super().__init__(application=application, title=NAME,
-                         default_width=860, default_height=700, width_request=360, height_request=420)
+                         default_width=1120, default_height=760, width_request=360, height_request=420)
         self.session = Soup.Session(timeout=20)
         self.checking = False
         self.working: tuple[str, str] | None = None
@@ -32,39 +33,44 @@ class Window(Adw.ApplicationWindow):
         self.detail: DetailPage | None = None
         self.can_install_packages = core.can_install_packages()
 
-        self.status_card = StatusCard()
+        self.status_bar = StatusBar()
         self.checked_at: GLib.DateTime | None = None
         self.login = Adw.Banner(title="Extensões novas ativam depois de sair e entrar de novo na sessão.",
                                 button_label="Sair agora")
         self.login.connect("button-clicked", lambda *_: self.log_out())
 
         self.cards: list[AppCard] = []
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=30,
-                          margin_top=18, margin_bottom=30, margin_start=18, margin_end=18)
-        content.append(self.status_card)
-        for title, subtitle, kinds in SECTIONS:
-            content.append(self.build_section(title, subtitle, [app for app in APPS if app.kind in kinds]))
-        scroller = Gtk.ScrolledWindow(child=Adw.Clamp(maximum_size=1120, child=content),
-                                      hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
-
+        self.stack = Adw.ViewStack(vexpand=True)
+        self.stack_pages: dict[str, tuple[Adw.ViewStackPage, tuple[Kind, ...]]] = {}
+        for name, title, icon, kinds in SECTIONS:
+            page = self.stack.add_titled_with_icon(self.build_grid(title, sorted((a for a in APPS if a.kind in kinds), key=lambda a: kinds.index(a.kind))),
+                                                   name, title, icon)
+            self.stack_pages[name] = (page, kinds)
         self.refresh_button = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Procurar atualizações",
                                          action_name="win.check")
         self.refresh_spinner = Adw.Spinner(visible=False, tooltip_text="Procurando atualizações…")
         menu = Gio.Menu()
         menu.append("Procurar atualizações", "win.check")
         menu.append(f"Sobre o {NAME}", "win.about")
-        header = Adw.HeaderBar()
+        header = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=self.stack,
+                                                             policy=Adw.ViewSwitcherPolicy.WIDE))
         header.pack_start(self.refresh_button)
         header.pack_start(self.refresh_spinner)
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
                                        tooltip_text="Menu principal"))
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        for widget in (self.login, scroller):
+        for widget in (self.login, self.stack, self.status_bar):
             body.append(widget)
         self.toasts = Adw.ToastOverlay(child=body)
         home = Adw.ToolbarView(content=self.toasts)
         home.add_top_bar(header)
+        bottom_switcher = Adw.ViewSwitcherBar(stack=self.stack)
+        home.add_bottom_bar(bottom_switcher)
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
+        narrow.add_setter(header, "title-widget", Gtk.Label(label=NAME, css_classes=["title"]))
+        narrow.add_setter(bottom_switcher, "reveal", True)
+        self.add_breakpoint(narrow)
 
         self.navigation = Adw.NavigationView()
         self.navigation.add(Adw.NavigationPage(title=NAME, tag="inicio", child=home))
@@ -114,22 +120,17 @@ class Window(Adw.ApplicationWindow):
         self.unloaded = unloaded
         self.refresh()
 
-    def build_section(self, title: str, subtitle: str, apps: list[App]) -> Gtk.Box:
-        heading = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=4)
-        heading.append(Gtk.Label(label=title, css_classes=["title-4"], xalign=0))
-        heading.append(Gtk.Label(label=subtitle, css_classes=["caption", "dim-label"], xalign=0))
+    def build_grid(self, title: str, apps: list[App]) -> Gtk.Widget:
         grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=1,
-                           max_children_per_line=3, column_spacing=12, row_spacing=12, valign=Gtk.Align.START)
+                           max_children_per_line=4, column_spacing=12, row_spacing=12, valign=Gtk.Align.START,
+                           margin_top=18, margin_bottom=18, margin_start=18, margin_end=18)
         grid.update_property([Gtk.AccessibleProperty.LABEL], [title])
         grid.connect("child-activated", lambda _grid, card: self.show_detail(card.app))
         for app in apps:
             card = AppCard(app, self)
             self.cards.append(card)
             grid.append(card)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        box.append(heading)
-        box.append(grid)
-        return box
+        return Gtk.ScrolledWindow(child=grid, hscrollbar_policy=Gtk.PolicyType.NEVER)
 
     def refresh(self) -> None:
         for card in self.cards:
@@ -144,26 +145,28 @@ class Window(Adw.ApplicationWindow):
 
     def refresh_status(self) -> None:
         installed = sum(1 for app in APPS if app.tracked and self.state(app) is not Status.MISSING)
-        count = "1 app instalado" if installed == 1 else f"{installed} apps instalados"
+        count = "1 instalado" if installed == 1 else f"{installed} instalados"
         outdated = self.outdated()
+        for page, kinds in self.stack_pages.values():
+            pending = sum(1 for app in outdated if app.kind in kinds)
+            page.set_badge_number(pending)
+            page.set_needs_attention(pending > 0)
         if self.working:
             app = next(a for a in APPS if a.repo == self.working[0])
-            self.status_card.show(f"{VERBS[self.working[1]].removesuffix('…')} {app.name}…", count, "accent", None)
+            self.status_bar.show(f"{VERBS[self.working[1]].removesuffix('…')} {app.name}…", count, "busy")
         elif self.checking:
-            self.status_card.show("Procurando atualizações…", count, "neutral", None)
+            self.status_bar.show("Procurando atualizações…", count, "busy")
         elif not self.tags:
-            self.status_card.show("Sem conexão com o GitHub", "Dá para abrir e remover, mas não instalar.",
-                                  "warning", "network-offline-symbolic", "Tentar de novo",
-                                  lambda: self.start(self.check()))
+            self.status_bar.show("Sem conexão com o GitHub: dá para abrir e remover, mas não instalar", count,
+                                 "warning", "Tentar de novo", lambda: self.start(self.check()))
         elif outdated:
-            title = "1 atualização disponível" if len(outdated) == 1 else f"{len(outdated)} atualizações disponíveis"
-            names = ", ".join(app.name for app in outdated)
-            self.status_card.show(title, names, "accent", "software-update-available-symbolic", "Atualizar tudo",
-                                  lambda: self.start(self.update_all()), suggested=True)
-            self.status_card.button.set_sensitive(not self.busy)
+            label = "1 atualização" if len(outdated) == 1 else f"{len(outdated)} atualizações"
+            self.status_bar.show(f"{label}: {', '.join(app.name for app in outdated)}", count, "accent",
+                                 "Atualizar tudo", lambda: self.start(self.update_all()))
+            self.status_bar.button.set_sensitive(not self.busy)
         else:
-            when = f" · verificado às {self.checked_at.format('%H:%M')}" if self.checked_at else ""
-            self.status_card.show("Tudo em dia", count + when, "success", "object-select-symbolic")
+            when = f"Verificado às {self.checked_at.format('%H:%M')}" if self.checked_at else "Verificado"
+            self.status_bar.show(f"{when} · tudo em dia", count, "success")
 
     def outdated(self) -> list[App]:
         return [app for app in APPS if self.view(app).can_install and self.state(app) is Status.OUTDATED]

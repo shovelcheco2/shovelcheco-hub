@@ -7,13 +7,14 @@
 Vitrine dos meus apps. Os de Linux e GNOME instalam, atualizam e saem com um
 clique; os de outras plataformas levam à página de download.
 
-![Tela inicial com o resumo Tudo em dia e os apps em cartões por seção, cada um com selo de instalado e botão Abrir](docs/janela.png)
+![Tela inicial com os dez apps em grade, abas Todos, Computador, Extensões e Celular e web no topo, cada cartão com estado, versão e botão Abrir, e a barra de status no rodapé](docs/janela.png)
 
-- Resumo no topo: tudo em dia, atualizações disponíveis ou sem conexão
-- Apps em cartões por seção, com selo de instalado e botão para abrir, instalar ou atualizar
+- Barra de status no rodapé: tudo em dia, atualizações disponíveis ou sem conexão
+- Todos os apps numa grade, com abas por tipo, estado, versão instalada e versão nova em cada cartão
+- Botão no próprio cartão para abrir, instalar ou atualizar
 - Página de cada app com captura de tela, recursos, notas da última versão e botão para abrir
 - Apps de Android instalados no celular por código QR
-- Atualizar tudo de uma vez, pelo resumo
+- Atualizar tudo de uma vez, pela barra de status
 - Instala sempre a última versão publicada, não o código em desenvolvimento
 - Remove pelo próprio instalador de cada app, mantendo preferências e dados
 

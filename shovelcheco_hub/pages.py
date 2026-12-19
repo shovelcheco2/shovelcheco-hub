@@ -99,13 +99,6 @@ def note_widget(block: Block) -> Gtk.Widget:
     return item
 
 
-def badge(icon_name: str, style: str, tooltip: str) -> Gtk.Image:
-    image = Gtk.Image(icon_name=icon_name, pixel_size=14, css_classes=["badge", style],
-                      halign=Gtk.Align.END, valign=Gtk.Align.END, tooltip_text=tooltip)
-    image.update_property([Gtk.AccessibleProperty.LABEL], [tooltip])
-    return image
-
-
 def quick_action(app: App, view: View, window) -> Action | None:
     if view.working:
         return None
@@ -124,41 +117,68 @@ def quick_action(app: App, view: View, window) -> Action | None:
     return None
 
 
+SECTION_LABELS = {Kind.LOCAL: "Computador", Kind.PACKAGE: "Computador", Kind.EXTENSION: "Extensão",
+                  Kind.PHONE: "Celular", Kind.WEB: "Navegador"}
+
+
+def version_text(app: App, view: View) -> str:
+    latest = view.latest.removeprefix("v") if view.latest else None
+    if view.working or not app.tracked:
+        return latest or ""
+    if view.state is Status.OUTDATED and view.installed and latest:
+        return f"{view.installed} → {latest}"
+    if view.state is Status.MISSING:
+        return f"{latest} disponível" if latest else ""
+    return view.installed or ""
+
+
+def idle_hint(app: App) -> str:
+    if app.kind is Kind.EXTENSION:
+        return "Ativa na sessão"
+    return "Prévia com Espaço no Nautilus" if app.repo == "unveil" else ""
+
+
 class AppCard(Gtk.FlowBoxChild):
     def __init__(self, app: App, window) -> None:
         super().__init__(css_classes=["card", "activatable", "app-card"], width_request=300)
         self.app = app
         self.window = window
         self.action: Action | None = None
-        self.installed_badge = badge("object-select-symbolic", "installed", "Instalado")
-        self.update_badge = badge("software-update-available-symbolic", "update", "Atualização disponível")
-        self.spinner = Adw.Spinner(width_request=28, height_request=28, halign=Gtk.Align.CENTER,
-                                   valign=Gtk.Align.CENTER)
-        self.icon = app_icon(app, 64)
+        self.spinner = Adw.Spinner(width_request=24, height_request=24, halign=Gtk.Align.CENTER,
+                                   valign=Gtk.Align.CENTER, visible=False)
+        self.icon = app_icon(app, 56)
         overlay = Gtk.Overlay(child=self.icon, valign=Gtk.Align.CENTER)
-        for widget in (self.installed_badge, self.update_badge, self.spinner):
-            overlay.add_overlay(widget)
-        if app.kind in (Kind.PHONE, Kind.WEB):
-            platform = "phone-symbolic" if app.kind is Kind.PHONE else "web-browser-symbolic"
-            overlay.add_overlay(badge(platform, "platform", app.platform))
+        overlay.add_overlay(self.spinner)
 
-        self.status = Gtk.Label(css_classes=["caption", "tile-status"], xalign=0, max_width_chars=1,
-                                ellipsize=Pango.EllipsizeMode.END)
-        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
         # max_width_chars baixo: a largura natural do cartão não depende do texto, e as colunas batem.
-        text.append(Gtk.Label(label=app.name, css_classes=["heading"], xalign=0, max_width_chars=1,
-                              ellipsize=Pango.EllipsizeMode.END))
-        text.append(Gtk.Label(label=app.summary, css_classes=["dim-label"], xalign=0, max_width_chars=1,
-                              ellipsize=Pango.EllipsizeMode.END))
-        text.append(self.status)
+        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
+        names.append(Gtk.Label(label=app.name, css_classes=["title-4"], xalign=0, max_width_chars=1,
+                               ellipsize=Pango.EllipsizeMode.END))
+        names.append(Gtk.Label(label=app.summary, css_classes=["dim-label"], xalign=0, max_width_chars=1,
+                               ellipsize=Pango.EllipsizeMode.END))
+        top = Gtk.Box(spacing=14)
+        top.append(overlay)
+        top.append(names)
 
-        self.button = Gtk.Button(css_classes=["pill", "small-pill"], valign=Gtk.Align.CENTER)
+        self.status = Gtk.Label(css_classes=["caption", "tile-status"], xalign=0, hexpand=True,
+                                max_width_chars=1, ellipsize=Pango.EllipsizeMode.END)
+        self.version = Gtk.Label(css_classes=["caption", "numeric", "dim-label"], xalign=1)
+        meta = Gtk.Box(spacing=8)
+        meta.append(self.status)
+        meta.append(self.version)
+
+        self.button = Gtk.Button(hexpand=True, css_classes=["card-action"])
         self.button.connect("clicked", lambda *_: self.action and self.action.run())
+        self.hint = Gtk.Label(hexpand=True, css_classes=["dim-label", "card-hint"])
+        bottom = Gtk.Box(spacing=10)
+        bottom.append(Gtk.Label(label=SECTION_LABELS[app.kind], css_classes=["chip", "caption"],
+                                valign=Gtk.Align.CENTER))
+        bottom.append(self.button)
+        bottom.append(self.hint)
 
-        box = Gtk.Box(spacing=14)
-        box.append(overlay)
-        box.append(text)
-        box.append(self.button)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        for widget in (top, meta, bottom):
+            box.append(widget)
         self.set_child(box)
 
     def refresh(self, view: View) -> None:
@@ -166,58 +186,55 @@ class AppCard(Gtk.FlowBoxChild):
         installed = self.app.tracked and view.state is not Status.MISSING and not view.working
         outdated = installed and view.state is Status.OUTDATED
         style = "update" if outdated else "installed" if installed else "dim-label"
-        self.status.set_label(text)
+        self.status.set_label(f"● {text}" if installed else text)
         self.status.set_css_classes(["caption", "tile-status", style])
-        self.installed_badge.set_visible(installed and not outdated)
-        self.update_badge.set_visible(outdated)
+        version = version_text(self.app, view)
+        self.version.set_label(version)
+        self.version.set_css_classes(["caption", "numeric", "update" if outdated else "dim-label"])
         self.spinner.set_visible(bool(view.working))
         self.icon.set_opacity(0.4 if view.working else 1)
 
         self.action = quick_action(self.app, view, self.window)
         self.button.set_visible(self.action is not None)
+        hint = VERBS[view.working] if view.working else idle_hint(self.app)
+        self.hint.set_label(hint)
+        self.hint.set_visible(self.action is None)
         if self.action:
             self.button.set_label(self.action.label)
             self.button.set_sensitive(not view.busy and (view.latest is not None or not self.action.online))
             suggested = self.action.label in ("Instalar", "Atualizar")
             (self.button.add_css_class if suggested else self.button.remove_css_class)("suggested-action")
             self.button.update_property([Gtk.AccessibleProperty.LABEL], [f"{self.action.label} {self.app.name}"])
-        self.update_property([Gtk.AccessibleProperty.LABEL], [f"{self.app.name}, {self.app.summary}, {text}"])
+        self.update_property([Gtk.AccessibleProperty.LABEL],
+                             [f"{self.app.name}, {self.app.summary}, {text} {version}".strip()])
 
 
-class StatusCard(Gtk.Box):
+class StatusBar(Gtk.Box):
     def __init__(self) -> None:
-        super().__init__(spacing=16, css_classes=["card", "status-card"])
-        self.icon = Gtk.Image(pixel_size=28, valign=Gtk.Align.CENTER, css_classes=["status-icon"])
-        self.spinner = Adw.Spinner(width_request=28, height_request=28, valign=Gtk.Align.CENTER, visible=False)
-        self.title = Gtk.Label(css_classes=["title-3"], xalign=0, wrap=True)
-        self.subtitle = Gtk.Label(css_classes=["dim-label"], xalign=0, wrap=True)
-        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
-        text.append(self.title)
-        text.append(self.subtitle)
-        self.button = Gtk.Button(css_classes=["pill"], valign=Gtk.Align.CENTER, visible=False)
+        super().__init__(spacing=14, css_classes=["status-bar"])
+        self.dot = Gtk.Box(css_classes=["status-dot"], valign=Gtk.Align.CENTER)
+        self.spinner = Adw.Spinner(width_request=12, height_request=12, valign=Gtk.Align.CENTER, visible=False)
+        self.message = Gtk.Label(xalign=0, css_classes=["caption"])
+        self.count = Gtk.Label(xalign=0, css_classes=["caption", "dim-label"])
+        self.button = Gtk.Button(css_classes=["flat", "caption", "status-action"], visible=False)
         self.button.connect("clicked", lambda *_: self.run and self.run())
         self.run: Callable[[], object] | None = None
-        circle = Gtk.Box(css_classes=["status-circle"], valign=Gtk.Align.CENTER)
-        circle.append(self.icon)
-        circle.append(self.spinner)
-        self.circle = circle
-        for widget in (circle, text, self.button):
+        for widget in (self.dot, self.spinner, self.message, self.count):
             self.append(widget)
+        self.append(Gtk.Box(hexpand=True))
+        self.append(self.button)
 
-    def show(self, title: str, subtitle: str, mood: str, icon: str | None,
-             button: str | None = None, run: Callable[[], object] | None = None, suggested: bool = False) -> None:
-        self.title.set_label(title)
-        self.subtitle.set_label(subtitle)
-        self.circle.set_css_classes(["status-circle", mood])
-        self.icon.set_visible(icon is not None)
-        self.spinner.set_visible(icon is None)
-        if icon:
-            self.icon.set_from_icon_name(icon)
+    def show(self, message: str, count: str, mood: str, button: str | None = None,
+             run: Callable[[], object] | None = None) -> None:
+        self.message.set_label(message)
+        self.count.set_label(count)
+        self.dot.set_css_classes(["status-dot", mood])
+        self.dot.set_visible(mood != "busy")
+        self.spinner.set_visible(mood == "busy")
         self.run = run
         self.button.set_visible(button is not None)
         if button:
             self.button.set_label(button)
-        (self.button.add_css_class if suggested else self.button.remove_css_class)("suggested-action")
 
 
 class DetailPage(Adw.NavigationPage):
