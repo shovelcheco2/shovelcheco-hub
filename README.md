@@ -76,8 +76,8 @@ versão instalada, onde instala e licença.
 ## Privacidade
 
 O Hub só conversa com o GitHub: consulta a última versão de cada app, baixa o
-pacote dela e, ao abrir a página de um app, a captura de tela e as notas da
-versão. Não há conta, telemetria nem outro servidor. As versões instaladas por
+pacote dela e, ao abrir a página de um app, o README, a captura de tela e as
+notas da versão. Não há conta, telemetria nem outro servidor. As versões instaladas por
 ele ficam em `~/.local/state/shovelcheco-hub/instalados.json`.
 
 Instalar um app roda o `instalar.sh` dele, da versão publicada, com as suas
@@ -94,6 +94,12 @@ SHOVELCHECO_HUB_DEBUG=1 python3 -m shovelcheco_hub
 
 A lista de apps fica em `shovelcheco_hub/catalog.py` e os ícones em
 `shovelcheco_hub/icones/`, com o nome do repositório.
+
+A descrição, os recursos e a captura da página de cada app vêm do `README.md`
+do repositório, do trecho antes do primeiro `##`: os parágrafos de texto, os
+itens de lista e a primeira imagem. O que faltar ali sai do catálogo. O
+arquivo baixado da release é escolhido pelo final do nome (`.apk`,
+`_amd64.deb`), então publicar uma versão nova não exige mexer no Hub.
 
 ## Créditos
 

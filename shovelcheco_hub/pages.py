@@ -5,7 +5,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from shovelcheco_hub import qr
 from shovelcheco_hub.catalog import App, Kind
-from shovelcheco_hub.core import Block, Release, Status
+from shovelcheco_hub.core import Block, Readme, Release, Status, inline_markup
 
 SCREENSHOT_HEIGHT = 380
 VERBS = {"install": "Instalando…", "update": "Atualizando…", "remove": "Removendo…"}
@@ -290,7 +290,7 @@ class DetailPage(Adw.NavigationPage):
         self.picture.update_property([Gtk.AccessibleProperty.LABEL], [f"Captura de tela do {app.name}"])
         loading = Gtk.Box(css_classes=["screenshot"])
         loading.append(Adw.Spinner(hexpand=True, vexpand=True))
-        self.shots = Gtk.Stack(height_request=SCREENSHOT_HEIGHT, visible=bool(app.screenshot),
+        self.shots = Gtk.Stack(height_request=SCREENSHOT_HEIGHT, 
                                transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.shots.add_named(loading, "loading")
         self.shots.add_named(self.picture, "picture")
@@ -317,16 +317,12 @@ class DetailPage(Adw.NavigationPage):
     def build_columns(self) -> Gtk.Box:
         app, window = self.app, self.window
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=32, hexpand=True)
-        main.append(section("Sobre", Gtk.Label(label=app.description, wrap=True, xalign=0)))
-        if app.features:
-            features = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            for text in app.features:
-                item = Gtk.Box(spacing=12)
-                item.append(Gtk.Image(icon_name="object-select-symbolic", css_classes=["feature-check"],
-                                      valign=Gtk.Align.START, margin_top=2))
-                item.append(Gtk.Label(label=text, wrap=True, xalign=0, hexpand=True))
-                features.append(item)
-            main.append(section("Recursos", features))
+        self.description = Gtk.Label(wrap=True, xalign=0)
+        main.append(section("Sobre", self.description))
+        self.features = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.features_section = section("Recursos", self.features)
+        main.append(self.features_section)
+        self.show_readme(None)
 
         self.release_title = Gtk.Label(css_classes=["title-4"], xalign=0, wrap=True)
         self.release_date = Gtk.Label(css_classes=["caption", "dim-label"], xalign=0)
@@ -362,6 +358,24 @@ class DetailPage(Adw.NavigationPage):
         self.columns.append(main)
         self.columns.append(self.side)
         return self.columns
+
+    def show_readme(self, readme: Readme | None) -> None:
+        # O README do repositório manda; o texto do catálogo cobre README fora do modelo ou sem rede.
+        app = self.app
+        self.description.set_markup(readme.description if readme and readme.description
+                                    else inline_markup(app.description))
+        features = readme.features if readme and readme.features else tuple(map(inline_markup, app.features))
+        while child := self.features.get_first_child():
+            self.features.remove(child)
+        for markup in features:
+            item = Gtk.Box(spacing=12)
+            item.append(Gtk.Image(icon_name="object-select-symbolic", css_classes=["feature-check"],
+                                  valign=Gtk.Align.START, margin_top=2))
+            label = Gtk.Label(wrap=True, xalign=0, hexpand=True)
+            label.set_markup(markup)
+            item.append(label)
+            self.features.append(item)
+        self.features_section.set_visible(bool(features))
 
     def show_release(self, release: Release | None) -> None:
         self.loaded_release = release

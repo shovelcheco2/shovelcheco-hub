@@ -29,6 +29,7 @@ class Window(Adw.ApplicationWindow):
         self.installed: dict[str, str | None] = {}
         self.unloaded: set[str] = set()
         self.screenshots: dict[str, bytes | None] = {}
+        self.readmes: dict[str, core.Readme | None] = {}
         self.releases: dict[str, core.Release] = {}
         self.detail: DetailPage | None = None
         self.can_install_packages = core.can_install_packages()
@@ -175,19 +176,34 @@ class Window(Adw.ApplicationWindow):
         self.detail = DetailPage(app, self)
         self.refresh()
         self.navigation.push(self.detail)
-        if app.screenshot:
-            self.start(self.load_screenshot(self.detail))
+        self.start(self.load_readme(self.detail))
         self.start(self.load_release(self.detail))
 
     def forget_detail(self) -> None:
         if self.navigation.get_visible_page() is not self.detail:
             self.detail = None
 
-    async def load_screenshot(self, page: DetailPage) -> None:
+    async def load_readme(self, page: DetailPage) -> None:
+        app = page.app
+        if app.repo not in self.readmes:
+            try:
+                self.readmes[app.repo] = await core.latest_readme(self.session, app)
+            except InstallError as error:
+                log.info("README de %s: %s", app.repo, error)
+                self.readmes[app.repo] = None
+        readme = self.readmes[app.repo]
+        page.show_readme(readme)
+        path = readme.screenshot if readme and readme.screenshot else app.screenshot
+        if path:
+            await self.load_screenshot(page, path)
+        else:
+            page.show_screenshot(None)
+
+    async def load_screenshot(self, page: DetailPage, path: str) -> None:
         app = page.app
         if app.repo not in self.screenshots:
             try:
-                self.screenshots[app.repo] = await core.fetch(self.session, app.screenshot_url("main"))
+                self.screenshots[app.repo] = await core.fetch(self.session, app.screenshot_url(path))
             except InstallError as error:
                 log.info("captura de %s: %s", app.repo, error)
                 self.screenshots[app.repo] = None
@@ -243,8 +259,15 @@ class Window(Adw.ApplicationWindow):
             self.show_error("Não foi possível sair da sessão", str(error))
 
     def show_phone(self, app: App) -> None:
-        tag = self.tags.get(app.repo)
-        url = app.asset_url(tag) if tag and app.asset else f"{app.page}/releases/latest"
+        self.start(self.present_phone(app))
+
+    async def present_phone(self, app: App) -> None:
+        url = f"{app.page}/releases/latest"
+        if tag := self.tags.get(app.repo):
+            try:
+                url = await core.asset_url(self.session, app, tag)
+            except InstallError as error:
+                log.info("APK de %s: %s", app.repo, error)
         PhoneDialog(app, url, self).present(self)
 
     def about(self) -> None:

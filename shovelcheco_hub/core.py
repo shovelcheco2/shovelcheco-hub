@@ -222,8 +222,25 @@ async def fetch(session: Soup.Session, url: str) -> bytes:
     return data
 
 
+def pick_asset(html: str, app: App, tag: str) -> str:
+    prefix = f"/{OWNER}/{app.repo}/releases/download/{tag}/"
+    names = {name for name in re.findall(rf'href="{re.escape(prefix)}([^"/?#]+)"', html) if name.endswith(app.asset)}
+    if len(names) != 1:
+        problem = "não tem" if not names else "tem mais de um"
+        raise InstallError(f"a versão {tag} {problem} arquivo {app.asset}")
+    return f"https://github.com{prefix}{names.pop()}"
+
+
+async def asset_url(session: Soup.Session, app: App, tag: str) -> str:
+    # Escolhe pelo tipo de arquivo para que mudar o nome do arquivo na release não quebre o download.
+    if not TAG.fullmatch(tag):
+        raise InstallError("versão inválida")
+    html = await fetch(session, f"https://github.com/{OWNER}/{app.repo}/releases/expanded_assets/{tag}")
+    return pick_asset(html.decode(errors="replace"), app, tag)
+
+
 async def install_package(session: Soup.Session, app: App, tag: str) -> None:
-    data = await fetch(session, app.asset_url(tag))
+    data = await fetch(session, await asset_url(session, app, tag))
     with tempfile.TemporaryDirectory(prefix="shovelcheco-hub-") as tmp:
         deb = Path(tmp) / "pacote.deb"
         deb.write_bytes(data)
@@ -319,3 +336,44 @@ def release_from_json(data: bytes) -> Release:
 async def latest_release(session: Soup.Session, app: App) -> Release:
     data = await fetch(session, f"https://api.github.com/repos/{OWNER}/{app.repo}/releases/latest")
     return release_from_json(data)
+
+
+@dataclass(frozen=True)
+class Readme:
+    description: str
+    features: tuple[str, ...]
+    screenshot: str
+
+
+LINK_ONLY = re.compile(r"^(\[!\[.*|\[[^\]]+\]\([^)]+\))$")
+IMAGE = re.compile(r"^!\[[^\]]*\]\(([\w./-]+)\)")
+
+
+def readme_intro(text: str) -> Readme:
+    # Segue o modelo dos READMEs: parágrafo, captura e lista de recursos antes do primeiro "## ".
+    top = re.split(r"^## ", text.replace("\r\n", "\n"), maxsplit=1, flags=re.MULTILINE)[0]
+    paragraphs: list[str] = []
+    features: list[str] = []
+    screenshot = ""
+    current: list[str] = []
+    for raw in [*top.splitlines(), ""]:
+        line = raw.strip()
+        prose = line and not line.startswith(("#", "!", "<", "|", ">", "- ", "* ", "```")) \
+            and not LINK_ONLY.match(line)
+        if prose:
+            current.append(line)
+            continue
+        if current:
+            paragraphs.append(inline_markup(" ".join(current)))
+            current = []
+        if line.startswith(("- ", "* ")):
+            features.append(inline_markup(line[2:]))
+        elif (image := IMAGE.match(line)) and not screenshot and ".." not in image[1] \
+                and not image[1].startswith("/"):
+            screenshot = image[1]
+    return Readme("\n\n".join(paragraphs), tuple(features), screenshot)
+
+
+async def latest_readme(session: Soup.Session, app: App) -> Readme:
+    data = await fetch(session, f"https://raw.githubusercontent.com/{OWNER}/{app.repo}/main/README.md")
+    return readme_intro(data.decode(errors="replace"))

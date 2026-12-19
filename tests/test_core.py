@@ -169,16 +169,73 @@ def test_catalog_is_consistent():
         assert app.kind is not Kind.PACKAGE or (app.package and app.asset and app.url), app.repo
         assert app.kind is not Kind.PHONE or app.asset, app.repo
         assert app.page == f"https://github.com/shovelcheco2/{app.repo}"
-        assert not app.screenshot or app.screenshot_url("main").startswith(
-            f"https://raw.githubusercontent.com/shovelcheco2/{app.repo}/main/")
+        assert app.asset in (None, ".apk", "_amd64.deb"), app.repo
+        assert app.screenshot_url("docs/a.png") == \
+            f"https://raw.githubusercontent.com/shovelcheco2/{app.repo}/main/docs/a.png"
     assert extension("x", "X", "y", "d", ()).marker.startswith("gnome-shell/extensions/x@")
 
 
-def test_asset_urls():
+def test_pick_asset_by_type():
     lume = next(a for a in APPS if a.repo == "lume")
     noteplain = next(a for a in APPS if a.repo == "noteplain")
-    assert lume.asset_url("v1.1.1") == "https://github.com/shovelcheco2/lume/releases/download/v1.1.1/lume-v1.1.1.apk"
-    assert noteplain.asset_url("v0.2.1").endswith("/v0.2.1/NotePlain_0.2.1_amd64.deb")
+    base = "/shovelcheco2/noteplain/releases/download/v0.2.1/"
+    html = "".join(f'<a href="{base}{name}">' for name in
+                   ("NotePlain-0.2.1-1.x86_64.rpm", "NotePlain_0.2.1_amd64.AppImage", "NotePlain_0.2.1_amd64.deb"))
+    assert core.pick_asset(html, noteplain, "v0.2.1") == f"https://github.com{base}NotePlain_0.2.1_amd64.deb"
+    apk = '<a href="/shovelcheco2/lume/releases/download/v1.2.0/qualquer-nome.apk">'
+    assert core.pick_asset(apk, lume, "v1.2.0").endswith("/v1.2.0/qualquer-nome.apk")
+    with pytest.raises(InstallError, match="não tem"):
+        core.pick_asset(html, lume, "v1.2.0")
+    with pytest.raises(InstallError, match="mais de um"):
+        core.pick_asset(apk + apk.replace("qualquer", "outro"), lume, "v1.2.0")
+    with pytest.raises(InstallError):
+        core.pick_asset(apk.replace("shovelcheco2/lume", "outro/lume"), lume, "v1.2.0")
+
+
+README = """# App
+
+[![Versão](https://img.shields.io/x)](https://github.com/x)
+[English](README.en.md)
+
+Busca rápida para o GNOME, com
+`atalho` e [NotePlain](https://x) <juntos>.
+
+Segundo parágrafo.
+
+<p align="center"><b>HTML fica de fora</b></p>
+<!-- Captura: ainda não há. -->
+![Janela](docs/janela.png)
+![Outra](docs/outra.png)
+
+- Calculadora: `1 + 1`
+- **Forte** e fraco
+
+| A | B |
+| --- | --- |
+| ![x](docs/x.png) | ![y](docs/y.png) |
+
+## Instalação
+
+Texto que não entra.
+- Nem este item
+"""
+
+
+def test_readme_intro():
+    readme = core.readme_intro(README.replace("\n", "\r\n"))
+    assert readme.description == ('Busca rápida para o GNOME, com <span font_family="monospace" size="90%">atalho'
+                                  '</span> e NotePlain &lt;juntos&gt;.\n\nSegundo parágrafo.')
+    assert readme.features == ('Calculadora: <span font_family="monospace" size="90%">1 + 1</span>',
+                               "<b>Forte</b> e fraco")
+    assert readme.screenshot == "docs/janela.png"
+    for markup in (readme.description, *readme.features):
+        assert Pango.parse_markup(markup, -1, "\0")[0]
+
+
+def test_readme_outside_the_model():
+    assert core.readme_intro("# Retomada\n\n![Sair](docs/sair.png)\n\n## Como funciona\n\nTexto") == \
+        core.Readme("", (), "docs/sair.png")
+    assert core.readme_intro("# X\n![a](../fora.png)\n![b](/raiz.png)\n![c](https://x/y.png)").screenshot == ""
 
 
 def test_package_version_reads_dpkg(monkeypatch):

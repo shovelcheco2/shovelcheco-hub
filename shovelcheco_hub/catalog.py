@@ -48,7 +48,7 @@ class App:
 
     @property
     def phone_app(self) -> bool:
-        return self.asset is not None and self.asset.endswith(".apk")
+        return self.asset == ".apk"
 
     @property
     def uuid(self) -> str:
@@ -59,12 +59,8 @@ class App:
         svg = ICONS / f"{self.repo}.svg"
         return svg if svg.is_file() else ICONS / f"{self.repo}.png"
 
-    def screenshot_url(self, ref: str) -> str:
-        return f"https://raw.githubusercontent.com/{OWNER}/{self.repo}/{ref}/{self.screenshot}"
-
-    def asset_url(self, tag: str) -> str:
-        name = self.asset.format(tag=tag, version=tag.removeprefix("v"))
-        return f"https://github.com/{OWNER}/{self.repo}/releases/download/{tag}/{name}"
+    def screenshot_url(self, path: str) -> str:
+        return f"https://raw.githubusercontent.com/{OWNER}/{self.repo}/main/{path}"
 
 
 def extension(repo: str, name: str, summary: str, description: str, features: tuple[str, ...],
@@ -125,7 +121,7 @@ APPS = (
         "nos dois sentidos, sem conta, servidor externo ou telemetria.",
         "GNOME e Android 14", Kind.LOCAL, "docs/janela.png",
         marker="applications/io.github.shovelcheco2.Duplex.desktop",
-        desktop_id="io.github.shovelcheco2.Duplex.desktop", asset="duplex-{version}.apk",
+        desktop_id="io.github.shovelcheco2.Duplex.desktop", asset=".apk",
         features=("Pareamento por código QR, sem criar conta",
                   "Copiar num aparelho e colar no outro",
                   "Mandar fotos pelo menu Compartilhar do Android",
@@ -133,7 +129,7 @@ APPS = (
     App("noteplain", "NotePlain", "Notas em texto puro",
         "Cada nota é um arquivo .txt numa pasta comum, salvo automaticamente enquanto você digita.",
         "Linux e Windows", Kind.PACKAGE, "docs/editor.png", desktop_id="NotePlain.desktop",
-        package="note-plain", asset="NotePlain_{version}_amd64.deb",
+        package="note-plain", asset="_amd64.deb",
         url=f"https://github.com/{OWNER}/noteplain/releases/latest",
         features=("O título da nota é o nome do arquivo",
                   "Lista de notas com busca por título e conteúdo",
@@ -144,7 +140,7 @@ APPS = (
         "processado no aparelho: sem conta, sem servidor, sem nuvem.",
         "Android 14 ou mais novo", Kind.PHONE,
         "fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_fototeca_claro.jpg",
-        asset="lume-{tag}.apk", url=f"https://github.com/{OWNER}/lume/releases/latest", license="Apache-2.0",
+        asset=".apk", url=f"https://github.com/{OWNER}/lume/releases/latest", license="Apache-2.0",
         features=("Memórias e coleções montadas automaticamente",
                   "Busca pelo texto que aparece dentro das fotos",
                   "Rostos, mapa e editor de fotos",
@@ -153,7 +149,7 @@ APPS = (
         "Letra sincronizada da música que está tocando no Spotify, com fila, busca e playlists. No carro, "
         "funciona no Android Auto com o app para Android.",
         "Navegador e Android Auto", Kind.WEB, "docs/janela.png",
-        asset="Verso-{version}.apk", url=f"https://{OWNER}.github.io/verso/",
+        asset=".apk", url=f"https://{OWNER}.github.io/verso/",
         features=("Letra sincronizada com a música que está tocando",
                   "Fila, busca e playlists do Spotify",
                   "Janela estreita no canto da tela ou tela cheia",
