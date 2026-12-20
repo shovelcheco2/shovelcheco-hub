@@ -58,7 +58,7 @@ cartão para abrir a página do app, com os botões **Instalar**, **Atualizar** 
 **Abrir**, a lixeira para remover e o ícone do GitHub para o código. Abaixo vêm os recursos, as notas da última versão e os detalhes:
 versão instalada, onde instala e licença.
 
-- Nexo, Unveil, Mosaico, Duplex e as extensões instalam em `~/.local`, sem
+- Nexo, Unveil, Mosaico, Duplex, Waytempo e as extensões instalam em `~/.local`, sem
   senha. As extensões ativam depois de sair e entrar de novo; o Hub avisa e
   oferece **Sair agora**.
 - NotePlain instala pelo pacote `.deb` da última versão, com a senha de
