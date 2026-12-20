@@ -15,6 +15,7 @@ clique; os de outras plataformas levam à página de download.
 - Página de cada app com captura de tela, recursos, notas da última versão e botão para abrir
 - Apps de Android instalados no celular por código QR
 - Atualizar tudo de uma vez, pela barra de status
+- Avisa quando há versão nova do próprio Hub e se atualiza com um clique
 - Instala sempre a última versão publicada, não o código em desenvolvimento
 - Remove pelo próprio instalador de cada app, mantendo preferências e dados
 

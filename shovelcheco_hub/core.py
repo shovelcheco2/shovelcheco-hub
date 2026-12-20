@@ -5,6 +5,7 @@ import io
 import json
 import os
 import re
+import shutil
 import signal
 import tarfile
 import tempfile
@@ -134,6 +135,10 @@ def tag_from_location(location: str | None, app: App) -> str:
     if not TAG.fullmatch(tag):
         raise InstallError("o GitHub devolveu uma versão inválida")
     return tag
+
+
+def hub_command() -> str:
+    return shutil.which("shovelcheco-hub") or str(Path.home() / ".local" / "bin" / "shovelcheco-hub")
 
 
 def release_url(app: App) -> str:

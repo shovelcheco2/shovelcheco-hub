@@ -279,3 +279,14 @@ def test_release_from_json():
 def test_bad_release_json(data):
     with pytest.raises(InstallError):
         core.release_from_json(data)
+
+
+def test_hub_confere_a_propria_release():
+    from shovelcheco_hub import VERSION
+    from shovelcheco_hub.catalog import APPS, HUB
+
+    assert HUB not in APPS
+    assert core.release_url(HUB) == "https://github.com/shovelcheco2/shovelcheco-hub/releases/latest"
+    assert core.tarball_url(HUB, "v9.0.0").endswith("/shovelcheco-hub/archive/refs/tags/v9.0.0.tar.gz")
+    assert core.status(VERSION, "v9.0.0") is core.Status.OUTDATED
+    assert core.status(VERSION, f"v{VERSION}") is not core.Status.OUTDATED

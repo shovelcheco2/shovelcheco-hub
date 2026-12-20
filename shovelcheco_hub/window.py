@@ -4,7 +4,7 @@ import logging
 from gi.repository import Adw, Gio, GLib, Gtk, Soup
 
 from shovelcheco_hub import NAME, VERSION, core
-from shovelcheco_hub.catalog import APPS, OWNER, App, Kind
+from shovelcheco_hub.catalog import APPS, HUB, OWNER, App, Kind
 from shovelcheco_hub.core import Cancelled, InstallError, Status
 from shovelcheco_hub.pages import VERBS, AppCard, DetailPage, PhoneDialog, StatusBar, View
 
@@ -39,6 +39,10 @@ class Window(Adw.ApplicationWindow):
         self.login = Adw.Banner(title="Extensões novas ativam depois de sair e entrar de novo na sessão.",
                                 button_label="Sair agora")
         self.login.connect("button-clicked", lambda *_: self.log_out())
+        self.hub_tag: str | None = None
+        self.updating_self = False
+        self.self_update = Adw.Banner(button_label="Atualizar")
+        self.self_update.connect("button-clicked", lambda *_: self.start(self.update_self()))
 
         self.cards: list[AppCard] = []
         self.stack = Adw.ViewStack(vexpand=True)
@@ -61,7 +65,7 @@ class Window(Adw.ApplicationWindow):
                                        tooltip_text="Menu principal"))
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        for widget in (self.login, self.stack, self.status_bar):
+        for widget in (self.self_update, self.login, self.stack, self.status_bar):
             body.append(widget)
         self.toasts = Adw.ToastOverlay(child=body)
         home = Adw.ToolbarView(content=self.toasts)
@@ -91,7 +95,7 @@ class Window(Adw.ApplicationWindow):
 
     @property
     def busy(self) -> bool:
-        return self.working is not None
+        return self.working is not None or self.updating_self
 
     def start(self, coro) -> None:
         asyncio.ensure_future(coro)
@@ -280,7 +284,7 @@ class Window(Adw.ApplicationWindow):
             return
         self.checking = True
         self.refresh()
-        watched = [app for app in APPS if app.tracked or app.asset]
+        watched = [app for app in APPS if app.tracked or app.asset] + [HUB]
         replies = await asyncio.gather(*(core.latest_tag(self.session, app) for app in watched),
                                        return_exceptions=True)
         tags = {}
@@ -291,13 +295,39 @@ class Window(Adw.ApplicationWindow):
                 raise reply
             else:
                 tags[app.repo] = reply
+        self.hub_tag = tags.pop(HUB.repo, None)
         self.tags = tags
+        self.show_self_update()
         if tags:
             self.checked_at = GLib.DateTime.new_now_local()
         self.checking = False
         self.read_installed()
         self.refresh()
         await self.read_extensions()
+
+    def show_self_update(self) -> None:
+        outdated = core.status(VERSION, self.hub_tag) is Status.OUTDATED
+        if outdated:
+            self.self_update.set_title(f"O {NAME} {self.hub_tag.removeprefix('v')} está disponível. Você usa a {VERSION}.")
+        self.self_update.set_revealed(outdated)
+
+    async def update_self(self) -> None:
+        if self.busy or not self.hub_tag:
+            return
+        self.updating_self = True
+        self.self_update.set_sensitive(False)
+        self.self_update.set_title(f"Atualizando o {NAME}…")
+        try:
+            await core.apply(await core.fetch(self.session, core.tarball_url(HUB, self.hub_tag)), [])
+        except InstallError as error:
+            self.updating_self = False
+            self.self_update.set_sensitive(True)
+            self.show_self_update()
+            self.show_error(f"Não foi possível atualizar o {NAME}", str(error))
+            return
+        # O código novo já está no disco; abrir de novo carrega a versão nova.
+        Gio.Subprocess.new(["setsid", core.hub_command()], Gio.SubprocessFlags.NONE)
+        self.get_application().quit()
 
     async def install(self, app: App) -> bool:
         if self.busy or app.repo not in self.tags:

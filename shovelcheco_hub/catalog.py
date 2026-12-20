@@ -164,3 +164,7 @@ APPS = (
                   "Janela estreita no canto da tela ou tela cheia",
                   "App para Android Auto, para usar no carro")),
 )
+
+
+HUB = App("shovelcheco-hub", "Shovelcheco Hub", "Vitrine dos apps",
+          "Instala, atualiza e remove os apps de Linux e GNOME.", "GNOME", Kind.LOCAL)
