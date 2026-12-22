@@ -16,7 +16,7 @@ if [[ "${1:-}" == "--remover" ]]; then
 fi
 
 missing=()
-python3 - <<'PY' || missing+=("GTK 4.14+, libadwaita 1.6+ e libsoup 3 para Python")
+/usr/bin/python3 - <<'PY' || missing+=("GTK 4.14+, libadwaita 1.6+ e libsoup 3 para Python")
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -31,7 +31,7 @@ if ((${#missing[@]})); then
   exit 1
 fi
 
-python3 -c "import qrcode" 2>/dev/null ||
+/usr/bin/python3 -c "import qrcode" 2>/dev/null ||
   echo "Opcional: sudo apt install python3-qrcode, para instalar apps no celular por código QR."
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"

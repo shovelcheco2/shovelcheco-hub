@@ -109,6 +109,13 @@ def package_version(package: str) -> str | None:
     return version.strip() or UNKNOWN_VERSION if proc.get_successful() and status.endswith(" installed") else None
 
 
+def desktop_info(desktop_id: str) -> Gio.DesktopAppInfo | None:
+    try:
+        return Gio.DesktopAppInfo.new(desktop_id)
+    except TypeError:  # o PyGObject lança em vez de devolver None quando o atalho não existe
+        return None
+
+
 def can_install_packages() -> bool:
     return all(GLib.find_program_in_path(p) for p in ("pkexec", "apt-get", "dpkg-query"))
 

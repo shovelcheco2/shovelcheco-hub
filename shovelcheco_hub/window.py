@@ -239,7 +239,7 @@ class Window(Adw.ApplicationWindow):
         Gtk.UriLauncher(uri=uri).launch(self, None, None, None)
 
     def app_info(self, app: App) -> Gio.DesktopAppInfo | None:
-        return Gio.DesktopAppInfo.new(app.desktop_id) if app.desktop_id else None
+        return core.desktop_info(app.desktop_id) if app.desktop_id else None
 
     def launch_repo(self, repo: str) -> None:
         self.launch(next(app for app in APPS if app.repo == repo))
@@ -251,8 +251,10 @@ class Window(Adw.ApplicationWindow):
                 Gio.DBusActionGroup.get(Gio.bus_get_sync(Gio.BusType.SESSION), app.desktop_id.removesuffix(".desktop"),
                                         "/" + app.desktop_id.removesuffix(".desktop").replace(".", "/")) \
                     .activate_action(app.open_action, None)
+            elif info := self.app_info(app):
+                info.launch([], context)
             else:
-                self.app_info(app).launch([], context)
+                self.show_error(f"Não foi possível abrir {app.name}", "O atalho do app não foi encontrado.")
         except GLib.Error as error:
             self.show_error(f"Não foi possível abrir {app.name}", str(error))
 

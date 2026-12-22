@@ -290,3 +290,7 @@ def test_hub_confere_a_propria_release():
     assert core.tarball_url(HUB, "v9.0.0").endswith("/shovelcheco-hub/archive/refs/tags/v9.0.0.tar.gz")
     assert core.status(VERSION, "v9.0.0") is core.Status.OUTDATED
     assert core.status(VERSION, f"v{VERSION}") is not core.Status.OUTDATED
+
+
+def test_atalho_ausente_nao_derruba():
+    assert core.desktop_info("io.github.shovelcheco2.NaoExiste.desktop") is None
