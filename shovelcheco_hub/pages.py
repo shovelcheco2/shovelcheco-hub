@@ -41,8 +41,6 @@ def caption(app: App, view: View) -> str:
         return VERBS[view.working]
     if app.kind is Kind.PHONE:
         return "Para Android"
-    if app.kind is Kind.WEB:
-        return "No navegador"
     return {
         Status.MISSING: "Não instalado",
         Status.OUTDATED: "Atualização disponível",
@@ -56,8 +54,6 @@ def where_installed(app: App) -> str:
         return "No sistema, pelo pacote .deb"
     if app.kind is Kind.PHONE:
         return "No celular, pelo arquivo .apk"
-    if app.kind is Kind.WEB:
-        return "No navegador; no celular, pelo .apk"
     if app.kind is Kind.EXTENSION:
         return "Na pasta pessoal, como extensão do GNOME"
     if app.phone_app:
@@ -104,8 +100,6 @@ def quick_action(app: App, view: View, window) -> Action | None:
         return None
     if app.kind is Kind.PHONE:
         return Action("No celular", lambda: window.show_phone(app))
-    if app.kind is Kind.WEB:
-        return Action("Abrir", lambda: window.open_uri(app.url))
     if view.state is Status.MISSING:
         if view.can_install:
             return Action("Instalar", lambda: window.start(window.install(app)), online=True)
@@ -118,7 +112,7 @@ def quick_action(app: App, view: View, window) -> Action | None:
 
 
 SECTION_LABELS = {Kind.LOCAL: "Computador", Kind.PACKAGE: "Computador", Kind.EXTENSION: "Extensão",
-                  Kind.PHONE: "Celular", Kind.WEB: "Navegador"}
+                  Kind.PHONE: "Celular"}
 
 
 def version_text(app: App, view: View) -> str:
@@ -343,7 +337,7 @@ class DetailPage(Adw.NavigationPage):
             details.add(row)
 
         links = Adw.PreferencesGroup(title="Links")
-        if app.phone_app and app.kind not in (Kind.PHONE, Kind.WEB):
+        if app.phone_app and app.kind is not Kind.PHONE:
             links.add(link_row("Instalar no celular", "phone-symbolic", lambda: window.show_phone(app)))
         links.add(link_row("Todas as versões", "view-list-bullet-symbolic",
                            lambda: window.open_uri(f"{app.page}/releases")))
@@ -453,12 +447,6 @@ class DetailPage(Adw.NavigationPage):
             self.set_actions(Action("Instalar no celular", lambda: window.show_phone(app)), None, True, view)
             self.hint.set_label("Mostra um código para baixar o app direto no celular.")
             return
-        if app.kind is Kind.WEB:
-            self.set_state(app.platform, "web-browser-symbolic")
-            self.set_actions(Action("Abrir no navegador", lambda: window.open_uri(app.url)),
-                             Action("Instalar no celular", lambda: window.show_phone(app)), True, view)
-            self.hint.set_label("O app para Android só é preciso para usar no carro, com o Android Auto.")
-            return
 
         latest = view.latest.removeprefix("v") if view.latest else None
         if view.state is Status.MISSING:
@@ -528,7 +516,7 @@ class PhoneDialog(Adw.Dialog):
         copy = Gtk.Button(label="Copiar link", css_classes=["pill"])
         copy.connect("clicked", lambda *_: window.copy(url, "Link copiado"))
         page = Gtk.Button(label="Ver página de download", css_classes=["pill", "flat"])
-        page.connect("clicked", lambda *_: window.open_uri(f"{app.page}/releases/latest"))
+        page.connect("clicked", lambda *_: window.open_uri(f"{app.page}/releases"))
         buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER)
         buttons.append(copy)
         buttons.append(page)

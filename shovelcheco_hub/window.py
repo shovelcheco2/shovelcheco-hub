@@ -11,10 +11,10 @@ from shovelcheco_hub.pages import VERBS, AppCard, DetailPage, PhoneDialog, Statu
 log = logging.getLogger(__name__)
 
 SECTIONS = (
-    ("todos", "Todos", "view-grid-symbolic", (Kind.LOCAL, Kind.PACKAGE, Kind.EXTENSION, Kind.PHONE, Kind.WEB)),
+    ("todos", "Todos", "view-grid-symbolic", (Kind.LOCAL, Kind.PACKAGE, Kind.EXTENSION, Kind.PHONE)),
     ("computador", "Computador", "computer-symbolic", (Kind.LOCAL, Kind.PACKAGE)),
     ("extensoes", "Extensões", "application-x-addon-symbolic", (Kind.EXTENSION,)),
-    ("celular", "Celular e web", "phone-symbolic", (Kind.PHONE, Kind.WEB)),
+    ("celular", "Celular", "phone-symbolic", (Kind.PHONE,)),
 )
 
 
@@ -268,7 +268,8 @@ class Window(Adw.ApplicationWindow):
         self.start(self.present_phone(app))
 
     async def present_phone(self, app: App) -> None:
-        url = f"{app.page}/releases/latest"
+        # a versão mais nova pode ser só do computador; a lista mostra a última com .apk
+        url = f"{app.page}/releases"
         if tag := self.tags.get(app.repo):
             try:
                 url = await core.asset_url(self.session, app, tag)

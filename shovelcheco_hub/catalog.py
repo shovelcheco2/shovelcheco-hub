@@ -11,7 +11,6 @@ class Kind(enum.Enum):
     EXTENSION = "extension"
     PACKAGE = "package"
     PHONE = "phone"
-    WEB = "web"
 
 
 @dataclass(frozen=True)
@@ -157,8 +156,9 @@ APPS = (
     App("verso", "Verso", "Letras do Spotify",
         "Letra sincronizada da música que está tocando no Spotify, com fila, busca e playlists. No carro, "
         "funciona no Android Auto com o app para Android.",
-        "Navegador e Android Auto", Kind.WEB, "docs/janela.png",
-        asset=".apk", url=f"https://{OWNER}.github.io/verso/",
+        "GNOME e Android Auto", Kind.LOCAL, "docs/janela.png", marker="verso/verso.py", version_key="VERSION",
+        desktop_id="io.github.shovelcheco2.Verso.desktop", asset=".apk",
+        usage="Abre numa janela do Brave ou do Google Chrome. O app para Android é para usar no carro.",
         features=("Letra sincronizada com a música que está tocando",
                   "Fila, busca e playlists do Spotify",
                   "Janela estreita no canto da tela ou tela cheia",
