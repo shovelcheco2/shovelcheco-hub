@@ -119,7 +119,7 @@ APPS = (
         "Conecta o celular Android ao computador pela rede local para trocar arquivos, textos e links "
         "nos dois sentidos, sem conta, servidor externo ou telemetria.",
         "GNOME e Android 14", Kind.LOCAL, "docs/janela.png",
-        marker="applications/io.github.shovelcheco2.Duplex.desktop",
+        marker="../lib/duplex/duplex_ui/__main__.py", version_key="VERSION",
         desktop_id="io.github.shovelcheco2.Duplex.desktop", asset=".apk",
         features=("Pareamento por código QR, sem criar conta",
                   "Copiar num aparelho e colar no outro",

@@ -53,6 +53,15 @@ def test_python_versions(tmp_path):
     assert core.installed_version(UNVEIL, tmp_path, {}) == "0.3.1"
 
 
+def test_duplex_version_comes_from_the_install_not_the_record(tmp_path):
+    duplex = next(a for a in APPS if a.repo == "duplex")
+    data = tmp_path / "share"
+    data.mkdir()
+    assert core.installed_version(duplex, data, {"duplex": "0.8.0"}) is None
+    put(tmp_path, "lib/duplex/duplex_ui/__main__.py", 'VERSION = "0.9.0"\n')
+    assert core.installed_version(duplex, data, {"duplex": "0.8.0"}) == "0.9.0"
+
+
 def test_extension_version(tmp_path):
     put(tmp_path, CORNER.marker, json.dumps({"uuid": "x", "version-name": "1.0.0"}))
     assert CORNER.marker == "gnome-shell/extensions/show-desktop-corner@shovelcheco2.github.io/metadata.json"
