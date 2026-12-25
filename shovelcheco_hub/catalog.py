@@ -96,6 +96,17 @@ APPS = (
                   "De 1 a 16 mídias na tela, em quantidade automática ou fixa",
                   "Ordem por nome ou aleatória, com subpastas",
                   "Tela cheia sem controles nem cursor")),
+    App("linuxtosh", "Linuxtosh", "Visual do macOS",
+        "Aproxima o visual e o uso do macOS no Ubuntu com GNOME. Cada parte é opcional e pode ser desfeita; "
+        "ao remover o app, tudo volta como estava.",
+        "GNOME 50", Kind.LOCAL, "docs/mesa.jpg", marker="linuxtosh/linuxtosh/__init__.py", version_key="__version__",
+        desktop_id="io.github.shovelcheco2.Linuxtosh.desktop",
+        usage="Escolha as partes, revise e aplique. Depois saia da sessão e entre de novo.",
+        features=("Barra no alto com os menus do programa e Central de controle",
+                  "Dock que aumenta os ícones e grade de programas em janela",
+                  "Botões de janela, ícones, seta, fonte e cores, em claro e escuro",
+                  "Tela de bloqueio com o relógio no alto",
+                  "Restaurar devolve tudo como estava")),
     extension("retomada", "Retomada", "Reabre suas janelas",
               "Ao sair ou desligar, marque a opção: no próximo login os apps abrem de novo, cada janela "
               "no lugar em que estava.",

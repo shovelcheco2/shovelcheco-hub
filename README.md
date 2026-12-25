@@ -7,7 +7,7 @@
 Vitrine dos meus apps. Os de Linux e GNOME instalam, atualizam e saem com um
 clique; os de outras plataformas levam à página de download.
 
-![Tela inicial com os dez apps em grade, abas Todos, Computador, Extensões e Celular e web no topo, cada cartão com estado, versão e botão Abrir, e a barra de status no rodapé](docs/janela.png)
+![Tela inicial com os apps em grade, abas Todos, Computador, Extensões e Celular no topo, cada cartão com estado, versão e botão Abrir, e a barra de status no rodapé](docs/janela.png)
 
 - Barra de status no rodapé: tudo em dia, atualizações disponíveis ou sem conexão
 - Todos os apps numa grade, com abas por tipo, estado, versão instalada e versão nova em cada cartão
